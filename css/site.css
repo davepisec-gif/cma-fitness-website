@@ -1823,3 +1823,22 @@ body { background-color:#f3f6f9; background-image:url('../images/training-waterm
 .section .feature-icon, .page-hero .eyebrow { color:#76571f; }
 .page-hero .personal-package-note { color:#4f6475; }
 .site-footer a { color:#d1dce5; }
+
+/* Screenshot refresh, 26 November 2026: intact captures and two five-page carousels. */
+.showcase-panel .desktop-capture,
+#showcase-nutrition .desktop-capture { flex:1.876374; }
+.showcase-panel a[data-app-viewer], .product-image a[data-app-viewer] { display:block; }
+.viewer-image-wrap { touch-action:pan-y pinch-zoom; }
+.viewer-pages { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:14px; }
+#app-viewer .viewer-pages button { font-size:.85rem; padding:8px 12px; }
+#app-viewer .viewer-pages button[aria-pressed="true"] { background:#10283c; border-color:#10283c; color:#fff; }
+.viewer-pages button:focus-visible, #app-viewer button:focus-visible { outline:3px solid #4b8bca; outline-offset:3px; }
+.screenshot-frame-portrait { aspect-ratio:996 / 2048; }
+.screenshot-frame-portrait a { display:block; width:100%; height:100%; }
+.screenshot-frame-portrait img { object-fit:contain; }
+@media(max-width:600px) {
+  #app-viewer { max-height:96dvh; }
+  #app-viewer .viewer-image-wrap { height:54dvh; }
+  #app-viewer .viewer-pages { flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; padding:3px; }
+  #app-viewer .viewer-pages button { flex:0 0 auto; }
+}

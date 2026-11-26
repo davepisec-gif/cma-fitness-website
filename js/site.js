@@ -54,21 +54,117 @@ function selectShowcase(tab){
 }
 showcaseTabs.forEach((tab,index)=>{tab.addEventListener('click',()=>selectShowcase(tab));tab.addEventListener('keydown',event=>{let next=index;if(event.key==='ArrowRight')next=(index+1)%showcaseTabs.length;else if(event.key==='ArrowLeft')next=(index+showcaseTabs.length-1)%showcaseTabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=showcaseTabs.length-1;else return;event.preventDefault();selectShowcase(showcaseTabs[next]);showcaseTabs[next].focus();});});
 
+// Keep a single FAQ answer open within each question group.
+document.querySelectorAll('.faq-list').forEach(group => {
+  const topics = [...group.querySelectorAll('details.faq')];
+  topics.forEach(topic => topic.addEventListener('toggle', () => {
+    if (!topic.open) return;
+    topics.forEach(other => { if (other !== topic) other.open = false; });
+  }));
+});
+
 const appViewer = document.getElementById('app-viewer');
-if(appViewer){
- const pageSets={
- windows:[['trainer-home-097.png','Home'],['trainer-training-097.png','Training'],['trainer-nutrition-097.png','Nutrition & hydration']],
- android:[['android-home-074.png','Home'],['android-training-overview-074.png','Training overview'],['android-training-074.png','Prescribed workout'],['android-nutrition-074.png','Nutrition & hydration'],['android-more-074.png','More & navigation'],['android-package-review-074.png','Review a Trainer package']]
- };
- let viewerPlatform='windows',viewerIndex=0,viewerTrigger=null;
- const viewerImage=document.getElementById('viewer-image');
- function showViewerPage(){const pages=pageSets[viewerPlatform];const page=pages[viewerIndex];const label=viewerPlatform==='windows'?'Windows Trainer · 0.30.00.097':'Android Personal · 0.80.00.074';viewerImage.src='images/'+page[0];viewerImage.alt=label+' — '+page[1];document.getElementById('app-viewer-title').textContent=page[1];document.getElementById('viewer-platform').textContent=label;document.getElementById('viewer-count').textContent=(viewerIndex+1)+' of '+pages.length;}
- function moveViewer(delta){viewerIndex=(viewerIndex+delta+pageSets[viewerPlatform].length)%pageSets[viewerPlatform].length;showViewerPage();}
- document.querySelectorAll('[data-app-viewer]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();viewerTrigger=link;viewerPlatform=link.dataset.appViewer;viewerIndex=0;showViewerPage();appViewer.showModal();document.documentElement.style.overflow='hidden';}));
- document.getElementById('viewer-close').addEventListener('click',()=>appViewer.close());
- document.getElementById('viewer-prev').addEventListener('click',()=>moveViewer(-1));document.getElementById('viewer-next').addEventListener('click',()=>moveViewer(1));
- appViewer.addEventListener('keydown',event=>{if(event.key==='ArrowRight'){event.preventDefault();moveViewer(1);}else if(event.key==='ArrowLeft'){event.preventDefault();moveViewer(-1);}});
- appViewer.addEventListener('close',()=>{document.documentElement.style.overflow='';if(viewerTrigger)viewerTrigger.focus();});
+if (appViewer) {
+  const pageSets = {
+    windows: [
+      ['trainer-training-188.png', 'Training'],
+      ['trainer-nutrition-188.png', 'Nutrition & hydration'],
+      ['trainer-progress-188.png', 'Progress'],
+      ['trainer-settings-188.png', 'Settings & backups'],
+      ['trainer-home-188.png', 'Home']
+    ],
+    android: [
+      ['android-training-20261126.png', 'Training'],
+      ['android-nutrition-20261126.png', 'Nutrition & hydration'],
+      ['android-progress-20261126.png', 'Progress'],
+      ['android-help-20261126.png', 'Quick Help'],
+      ['android-packages-20261126.png', 'Packages']
+    ]
+  };
+  let viewerPlatform = 'windows';
+  let viewerIndex = 0;
+  let viewerTrigger = null;
+  let previousOverflow = '';
+  let touchStart = null;
+  const viewerImage = document.getElementById('viewer-image');
+  const viewerPages = document.getElementById('viewer-pages');
+  const viewerImageWrap = appViewer.querySelector('.viewer-image-wrap');
+
+  function showViewerPage() {
+    const pages = pageSets[viewerPlatform];
+    const page = pages[viewerIndex];
+    const platformLabel = viewerPlatform === 'windows' ? 'Windows Trainer' : 'Android Personal';
+    viewerImage.src = 'images/' + page[0];
+    viewerImage.alt = platformLabel + ' — ' + page[1];
+    document.getElementById('app-viewer-title').textContent = page[1];
+    document.getElementById('viewer-platform').textContent = platformLabel;
+    document.getElementById('viewer-count').textContent = (viewerIndex + 1) + ' of ' + pages.length;
+    [...viewerPages.children].forEach((button, index) => button.setAttribute('aria-pressed', String(index === viewerIndex)));
+    const nextImage = new Image();
+    nextImage.src = 'images/' + pages[(viewerIndex + 1) % pages.length][0];
+  }
+
+  function moveViewer(delta) {
+    const length = pageSets[viewerPlatform].length;
+    viewerIndex = (viewerIndex + delta + length) % length;
+    showViewerPage();
+  }
+
+  function buildPageButtons() {
+    viewerPages.replaceChildren();
+    pageSets[viewerPlatform].forEach((page, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = page[1];
+      button.setAttribute('aria-label', 'Show ' + page[1] + ' screenshot, ' + (index + 1) + ' of 5');
+      button.addEventListener('click', () => { viewerIndex = index; showViewerPage(); });
+      viewerPages.append(button);
+    });
+  }
+
+  document.querySelectorAll('[data-app-viewer]').forEach(link => link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (typeof appViewer.showModal !== 'function') { location.href = link.href; return; }
+    viewerTrigger = link;
+    viewerPlatform = link.dataset.appViewer;
+    const filename = new URL(link.href, location.href).pathname.split('/').pop();
+    const index = pageSets[viewerPlatform].findIndex(page => page[0] === filename);
+    viewerIndex = index < 0 ? 0 : index;
+    buildPageButtons();
+    showViewerPage();
+    previousOverflow = document.documentElement.style.overflow;
+    appViewer.showModal();
+    appViewer.scrollTop = 0;
+    document.documentElement.style.overflow = 'hidden';
+  }));
+
+  document.getElementById('viewer-close').addEventListener('click', () => appViewer.close());
+  document.getElementById('viewer-prev').addEventListener('click', () => moveViewer(-1));
+  document.getElementById('viewer-next').addEventListener('click', () => moveViewer(1));
+  appViewer.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowRight') { event.preventDefault(); moveViewer(1); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); moveViewer(-1); }
+    else if (event.key === 'Home') { event.preventDefault(); viewerIndex = 0; showViewerPage(); }
+    else if (event.key === 'End') { event.preventDefault(); viewerIndex = pageSets[viewerPlatform].length - 1; showViewerPage(); }
+  });
+  viewerImageWrap.addEventListener('touchstart', event => {
+    touchStart = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+  }, { passive: true });
+  viewerImageWrap.addEventListener('touchend', event => {
+    if (!touchStart || event.touches.length || event.changedTouches.length !== 1) { touchStart = null; return; }
+    const dx = event.changedTouches[0].clientX - touchStart.x;
+    const dy = event.changedTouches[0].clientY - touchStart.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) moveViewer(dx < 0 ? 1 : -1);
+    touchStart = null;
+  }, { passive: true });
+  viewerImageWrap.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+  appViewer.addEventListener('close', () => {
+    document.documentElement.style.overflow = previousOverflow;
+    touchStart = null;
+    if (viewerTrigger?.isConnected) viewerTrigger.focus();
+  });
 }
 
 // Actual header height and viewport height govern reflow, including rotation.
